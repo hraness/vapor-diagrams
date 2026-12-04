@@ -1,0 +1,487 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import {
+  CATALOG_IDS,
+  DIAGRAM_CATALOG,
+  ICON_NAMES,
+  VAPOR_FONT_FAMILY,
+  VAPOR_ICONS,
+  VAPOR_THEMES,
+  escapeXml,
+  renderDiagram,
+  renderIcon,
+} from "../src/index.ts";
+import type {
+  DiagramArrow,
+  DiagramCard,
+  DiagramColumn,
+  DiagramFooterItem,
+  DiagramRow,
+  DiagramSpec,
+  DiagramSubcard,
+  IconMode,
+  IconName,
+  ToneName,
+  VaporThemeName,
+} from "../src/index.ts";
+
+const __dirname = fileURLToPath(new URL(".", import.meta.url));
+const CLI_PATH = resolve(__dirname, "../src/cli.ts");
+
+/**
+ * Strict, zero-dependency XML well-formedness validator for SVG output.
+ * Verifies:
+ *  - Single <svg ...>...</svg> root
+ *  - Balanced open/close/self-closing tags
+ *  - Valid double-quoted attributes with no unescaped `<` or bare `&`
+ *  - No unescaped `<` or bare `&` in text nodes
+ */
+function assertWellFormedSvg(svg: string, context: string): void {
+  const trimmed = svg.trim();
+  assert.ok(
+    trimmed.startsWith("<svg ") && trimmed.endsWith("</svg>"),
+    `${context}: must start with <svg and end with </svg>`,
+  );
+
+  // Verify no disallowed XML 1.0 control chars
+  assert.ok(
+    !/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(trimmed),
+    `${context}: contains illegal XML 1.0 control characters`,
+  );
+
+  const stack: string[] = [];
+  const bareAmp = /&(?!amp;|lt;|gt;|quot;|apos;|#39;|#[0-9]+;|#x[0-9a-fA-F]+;)/;
+
+  let i = 0;
+  const n = trimmed.length;
+  while (i < n) {
+    const lt = trimmed.indexOf("<", i);
+    if (lt === -1) {
+      const trailing = trimmed.slice(i);
+      assert.ok(!bareAmp.test(trailing), `${context}: unescaped & in trailing text`);
+      break;
+    }
+
+    // Text node before tag
+    if (lt > i) {
+      const text = trimmed.slice(i, lt);
+      assert.ok(
+        !bareAmp.test(text),
+        `${context}: unescaped & in text node: ${text.slice(0, 60)}`,
+      );
+      assert.ok(
+        !text.includes(">"),
+        `${context}: unescaped > in text node: ${text.slice(0, 60)}`,
+      );
+    }
+
+    // Find matching '>' outside quotes
+    let gt = -1;
+    let inQuote: string | null = null;
+    for (let j = lt + 1; j < n; j++) {
+      const ch = trimmed[j]!;
+      if (inQuote) {
+        if (ch === inQuote) inQuote = null;
+      } else if (ch === '"' || ch === "'") {
+        inQuote = ch;
+      } else if (ch === ">") {
+        gt = j;
+        break;
+      } else if (ch === "<") {
+        assert.fail(`${context}: unexpected '<' inside tag near offset ${j}`);
+      }
+    }
+    assert.ok(gt !== -1, `${context}: unclosed tag starting at offset ${lt}`);
+    assert.equal(inQuote, null, `${context}: unclosed attribute quote inside tag`);
+
+    const tagBody = trimmed.slice(lt + 1, gt);
+    if (tagBody.startsWith("/")) {
+      const closeName = tagBody.slice(1).trim();
+      const openName = stack.pop();
+      assert.equal(
+        openName,
+        closeName,
+        `${context}: mismatched closing tag </${closeName}> (expected </${openName ?? "none"}>)`,
+      );
+    } else {
+      const selfClosing = tagBody.endsWith("/");
+      const inner = selfClosing ? tagBody.slice(0, -1).trim() : tagBody.trim();
+      const nameMatch = /^([a-zA-Z_][\w:-]*)(.*)$/s.exec(inner);
+      if (!nameMatch) {
+        assert.fail(`${context}: invalid tag syntax <${tagBody.slice(0, 40)}>`);
+      }
+      const tagName = nameMatch[1]!;
+      const attrStr = nameMatch[2]!.trim();
+
+      // Validate attributes strictly
+      if (attrStr.length > 0) {
+        const attrRe = /([a-zA-Z_][\w:-]*)\s*=\s*"([^"]*)"/g;
+        let consumed = "";
+        let m: RegExpExecArray | null;
+        while ((m = attrRe.exec(attrStr)) !== null) {
+          const val = m[2]!;
+          assert.ok(
+            !val.includes("<"),
+            `${context}: unescaped < in attribute ${m[1]}`,
+          );
+          assert.ok(
+            !bareAmp.test(val),
+            `${context}: unescaped & in attribute ${m[1]}="${val}"`,
+          );
+          consumed += m[0];
+        }
+        assert.equal(
+          attrStr.replace(/\s+/g, ""),
+          consumed.replace(/\s+/g, ""),
+          `${context}: malformed attributes on <${tagName}>: ${attrStr}`,
+        );
+      }
+
+      if (!selfClosing) {
+        stack.push(tagName);
+      }
+    }
+
+    i = gt + 1;
+  }
+
+  assert.deepEqual(stack, [], `${context}: unclosed tags remaining: ${stack.join(", ")}`);
+}
+
+describe("Vapor Town tokens & dual-mode icons", () => {
+  it("exports exact dark and light theme hex tokens", () => {
+    assert.equal(VAPOR_THEMES.dark.canvas, "#121212");
+    assert.equal(VAPOR_THEMES.dark.grid, "#1b1b1b");
+    assert.equal(VAPOR_THEMES.dark.card, "#1c1c1c");
+    assert.equal(VAPOR_THEMES.dark.subcard, "#232323");
+    assert.equal(VAPOR_THEMES.dark.border, "#343434");
+    assert.equal(VAPOR_THEMES.dark.accent, "#e85d2a");
+    assert.equal(VAPOR_THEMES.dark.accentSoft, "#2c1b15");
+    assert.equal(VAPOR_THEMES.dark.ok, "#2fa36b");
+    assert.equal(VAPOR_THEMES.dark.okSoft, "#162820");
+    assert.equal(VAPOR_THEMES.dark.warn, "#d49b27");
+    assert.equal(VAPOR_THEMES.dark.warnSoft, "#2b2314");
+    assert.equal(VAPOR_THEMES.dark.err, "#d94b3d");
+    assert.equal(VAPOR_THEMES.dark.text, "#f2f2f0");
+    assert.equal(VAPOR_THEMES.dark.muted, "#a3a39e");
+
+    assert.equal(VAPOR_THEMES.light.canvas, "#ededeb");
+    assert.equal(VAPOR_THEMES.light.grid, "#e3e3e0");
+    assert.equal(VAPOR_THEMES.light.card, "#ffffff");
+    assert.equal(VAPOR_THEMES.light.subcard, "#e2e2df");
+    assert.equal(VAPOR_THEMES.light.border, "#cfcfca");
+    assert.equal(VAPOR_THEMES.light.accent, "#e85d2a");
+    assert.equal(VAPOR_THEMES.light.accentSoft, "#fbe9e2");
+    assert.equal(VAPOR_THEMES.light.ok, "#238756");
+    assert.equal(VAPOR_THEMES.light.okSoft, "#e1f2e9");
+    assert.equal(VAPOR_THEMES.light.warn, "#b88214");
+    assert.equal(VAPOR_THEMES.light.warnSoft, "#f6ecd6");
+    assert.equal(VAPOR_THEMES.light.err, "#c63c2f");
+    assert.equal(VAPOR_THEMES.light.text, "#141414");
+    assert.equal(VAPOR_THEMES.light.muted, "#5c5c58");
+  });
+
+  it("renders all 21 canonical icons in both vector and nerd-font modes", () => {
+    assert.equal(ICON_NAMES.length, 21);
+    for (const name of ICON_NAMES) {
+      const def = VAPOR_ICONS[name];
+      assert.ok(def.nerdGlyph.length > 0, `${name} missing nerdGlyph`);
+      assert.ok(def.vectorPaths.length > 0, `${name} missing vectorPaths`);
+
+      const vec = renderIcon(name, 10, 20, 14, "#e85d2a", "vector");
+      assert.ok(vec.startsWith("<g ") && vec.includes("<path d="), `${name} vector SVG`);
+
+      const nf = renderIcon(name, 10, 20, 14, "#e85d2a", "nerd-font");
+      assert.ok(nf.startsWith("<text ") && nf.includes(def.nerdGlyph), `${name} nerd-font SVG`);
+      assert.ok(nf.includes("OpenMono Nerd"), `${name} nerd-font font-family`);
+    }
+  });
+});
+
+describe("Canonical catalog diagrams", () => {
+  const themes: readonly VaporThemeName[] = ["dark", "light"];
+  const modes: readonly IconMode[] = ["vector", "nerd-font"];
+
+  it("includes all 4 canonical Vapor ecosystem specs", () => {
+    assert.deepEqual(
+      [...CATALOG_IDS].sort(),
+      ["claude-reset", "vapor", "vapor-browser", "vaportown-auth"],
+    );
+  });
+
+  for (const id of CATALOG_IDS) {
+    for (const theme of themes) {
+      for (const iconMode of modes) {
+        it(`renders ${id} (${theme}, ${iconMode}) deterministically and validly`, () => {
+          const spec = DIAGRAM_CATALOG[id];
+          const svg1 = renderDiagram(spec, { theme, iconMode });
+          const svg2 = renderDiagram(spec, { theme, iconMode });
+
+          // Deterministic byte-identical output
+          assert.equal(svg1, svg2);
+
+          // Strict XML well-formedness
+          assertWellFormedSvg(svg1, `${id}/${theme}/${iconMode}`);
+
+          // Font family & exact Vapor Town theme tokens
+          const tokens = VAPOR_THEMES[theme];
+          assert.ok(svg1.includes("OpenMono Nerd"), "OpenMono Nerd font missing");
+          assert.ok(svg1.includes(escapeXml(VAPOR_FONT_FAMILY)), "Full font stack missing");
+          assert.ok(svg1.includes(tokens.canvas), "canvas token missing");
+          assert.ok(svg1.includes(tokens.grid), "grid token missing");
+          assert.ok(svg1.includes(tokens.card), "card token missing");
+          assert.ok(svg1.includes(tokens.border), "border token missing");
+          assert.ok(svg1.includes(tokens.accent), "accent token missing");
+          assert.ok(svg1.includes(tokens.text), "text token missing");
+          assert.ok(svg1.includes(tokens.muted), "muted token missing");
+
+          if (iconMode === "vector") {
+            // No Private Use Area glyphs in vector mode (zero tofu on GitHub)
+            assert.ok(
+              !/[\uE000-\uF8FF]/.test(svg1),
+              `${id} vector mode must not contain PUA Nerd Font codepoints`,
+            );
+            assert.ok(svg1.includes('stroke-linecap="round"'), "vector paths missing");
+          } else {
+            // Nerd Font mode emits actual Nerd Font glyphs
+            assert.ok(
+              /[\uE000-\uF8FF\u26A1]/.test(svg1),
+              `${id} nerd-font mode should emit Nerd Font glyphs`,
+            );
+          }
+        });
+      }
+    }
+  }
+});
+
+describe("Seeded property-based fuzz tests (100 random specs)", () => {
+  function mulberry32(seed: number): () => number {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const tones: readonly ToneName[] = ["accent", "ok", "warn", "err", "muted"];
+  const trickySnippets = [
+    `<script>alert("xss")</script>`,
+    `a & b < c > d "e" 'f'`,
+    `claim_reset:claude >= 98% && > 24h`,
+    `{"status":"submitted"}`,
+    `WKWebsiteDataStore (UUIDv5) & flock()`,
+    `A very long title that tests graceful truncation without overflowing the card boundary at all`,
+    `\u0000control\u0007chars\u001Fstripped`,
+    `plain-text-123`,
+  ];
+
+  it("renders 100 seeded random specs cleanly in both themes & icon modes", () => {
+    const rand = mulberry32(0x5641504f); // "VAPO"
+    const pick = <T>(arr: readonly T[]): T => arr[Math.floor(rand() * arr.length)]!;
+    const pickInt = (min: number, max: number): number =>
+      min + Math.floor(rand() * (max - min + 1));
+
+    for (let i = 0; i < 100; i++) {
+      const colCount = pickInt(1, 4);
+      const columns: DiagramColumn[] = [];
+      const cardIds: string[] = [];
+
+      for (let c = 0; c < colCount; c++) {
+        const cardCount = pickInt(1, 3);
+        const cards: DiagramCard[] = [];
+        for (let k = 0; k < cardCount; k++) {
+          const cardId = `c${c}-k${k}`;
+          cardIds.push(cardId);
+
+          const subCount = pickInt(0, 3);
+          const subcards: DiagramSubcard[] = [];
+          for (let s = 0; s < subCount; s++) {
+            const lineCount = pickInt(0, 3);
+            const lines: string[] = [];
+            for (let l = 0; l < lineCount; l++) {
+              lines.push(pick(trickySnippets));
+            }
+            subcards.push({
+              tone: pick(tones),
+              ...(rand() > 0.3 ? { icon: pick(ICON_NAMES) as IconName } : {}),
+              ...(rand() > 0.4 ? { badge: pick(trickySnippets) } : {}),
+              title: pick(trickySnippets),
+              lines,
+            });
+          }
+
+          const rowCount = pickInt(0, 3);
+          const rows: DiagramRow[] = [];
+          for (let r = 0; r < rowCount; r++) {
+            rows.push({
+              tone: pick(tones),
+              ...(rand() > 0.3 ? { icon: pick(ICON_NAMES) as IconName } : {}),
+              label: pick(trickySnippets),
+              ...(rand() > 0.4 ? { meta: pick(trickySnippets) } : {}),
+            });
+          }
+
+          cards.push({
+            id: cardId,
+            ...(rand() > 0.3 ? { eyebrow: pick(trickySnippets) } : {}),
+            title: pick(trickySnippets),
+            ...(rand() > 0.3 ? { subtitle: pick(trickySnippets) } : {}),
+            ...(rand() > 0.3 ? { icon: pick(ICON_NAMES) as IconName } : {}),
+            accent: rand() > 0.7,
+            ...(subcards.length > 0 ? { subcards } : {}),
+            ...(rows.length > 0 ? { rows } : {}),
+          });
+        }
+
+        columns.push({
+          id: `col-${c}`,
+          flex: 0.8 + rand() * 0.6,
+          cards,
+        });
+      }
+
+      const arrows: DiagramArrow[] = [];
+      const arrowCount = pickInt(0, 4);
+      for (let a = 0; a < arrowCount && cardIds.length >= 2; a++) {
+        const from = pick(cardIds);
+        const to = pick(cardIds);
+        if (from === to) continue;
+        arrows.push({
+          from,
+          to,
+          tone: pick(tones),
+          dashed: rand() > 0.6,
+          bidirectional: rand() > 0.6,
+          ...(rand() > 0.3 ? { label: pick(trickySnippets) } : {}),
+          ...(rand() > 0.6 ? { sublabel: pick(trickySnippets) } : {}),
+        });
+      }
+
+      const footerItems: DiagramFooterItem[] = [];
+      if (rand() > 0.4) {
+        const fCount = pickInt(1, 4);
+        for (let f = 0; f < fCount; f++) {
+          footerItems.push({
+            tone: pick(tones),
+            ...(rand() > 0.3 ? { icon: pick(ICON_NAMES) as IconName } : {}),
+            label: pick(trickySnippets),
+            ...(rand() > 0.4 ? { detail: pick(trickySnippets) } : {}),
+          });
+        }
+      }
+
+      const spec: DiagramSpec = {
+        id: `fuzz-${i}-<&>`,
+        eyebrow: pick(trickySnippets),
+        ...(rand() > 0.3 ? { headerBadge: pick(trickySnippets) } : {}),
+        ariaLabel: pick(trickySnippets),
+        width: pickInt(640, 1200),
+        height: pickInt(320, 600),
+        columns,
+        arrows,
+        ...(footerItems.length > 0
+          ? {
+              footer: {
+                ...(rand() > 0.4 ? { eyebrow: pick(trickySnippets) } : {}),
+                items: footerItems,
+              },
+            }
+          : {}),
+      };
+
+      const theme: VaporThemeName = i % 2 === 0 ? "dark" : "light";
+      const iconMode: IconMode = i % 3 === 0 ? "nerd-font" : "vector";
+      const svg = renderDiagram(spec, { theme, iconMode });
+      assertWellFormedSvg(svg, `fuzz-${i} (${theme}/${iconMode})`);
+    }
+  });
+});
+
+describe("CLI smoke tests", () => {
+  it("supports list, --version, --help, render, and render-all", () => {
+    const listOut = execFileSync(process.execPath, [CLI_PATH, "list"], {
+      encoding: "utf8",
+    });
+    for (const id of CATALOG_IDS) {
+      assert.ok(listOut.includes(id), `list output missing ${id}`);
+    }
+
+    const versionOut = execFileSync(process.execPath, [CLI_PATH, "--version"], {
+      encoding: "utf8",
+    });
+    assert.match(versionOut.trim(), /^\d+\.\d+\.\d+$/);
+
+    const helpOut = execFileSync(process.execPath, [CLI_PATH, "--help"], {
+      encoding: "utf8",
+    });
+    assert.ok(helpOut.includes("vapor-diagrams"));
+
+    const tmpDir = mkdtempSync(join(tmpdir(), "vapor-diagrams-test-"));
+    try {
+      // render built-in ID with custom --name
+      execFileSync(
+        process.execPath,
+        [CLI_PATH, "render", "vapor", "--out", tmpDir, "--name", "architecture"],
+        { encoding: "utf8" },
+      );
+      const darkPath = join(tmpDir, "architecture-dark.svg");
+      const lightPath = join(tmpDir, "architecture-light.svg");
+      assert.ok(existsSync(darkPath), "architecture-dark.svg missing");
+      assert.ok(existsSync(lightPath), "architecture-light.svg missing");
+
+      const darkSvg = readFileSync(darkPath, "utf8");
+      const lightSvg = readFileSync(lightPath, "utf8");
+      assertWellFormedSvg(darkSvg, "cli dark");
+      assertWellFormedSvg(lightSvg, "cli light");
+      assert.ok(darkSvg.includes(VAPOR_THEMES.dark.canvas));
+      assert.ok(lightSvg.includes(VAPOR_THEMES.light.canvas));
+
+      // render from custom JSON file in nerd-font mode
+      const customSpecPath = join(tmpDir, "custom.json");
+      writeFileSync(
+        customSpecPath,
+        JSON.stringify(DIAGRAM_CATALOG["claude-reset"], null, 2),
+        "utf8",
+      );
+      execFileSync(
+        process.execPath,
+        [
+          CLI_PATH,
+          "render",
+          customSpecPath,
+          "--out",
+          tmpDir,
+          "--name",
+          "custom-reset",
+          "--icon-mode",
+          "nerd-font",
+        ],
+        { encoding: "utf8" },
+      );
+      const customDark = readFileSync(join(tmpDir, "custom-reset-dark.svg"), "utf8");
+      assertWellFormedSvg(customDark, "cli custom json");
+      assert.ok(customDark.includes('data-icon-mode="nerd-font"'));
+
+      // render-all
+      const allDir = join(tmpDir, "all");
+      execFileSync(process.execPath, [CLI_PATH, "render-all", "--out", allDir], {
+        encoding: "utf8",
+      });
+      for (const id of CATALOG_IDS) {
+        assert.ok(existsSync(join(allDir, `${id}-dark.svg`)), `${id}-dark.svg missing`);
+        assert.ok(existsSync(join(allDir, `${id}-light.svg`)), `${id}-light.svg missing`);
+      }
+    } finally {
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+});

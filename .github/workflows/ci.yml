@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Run unit, fuzz, XML & CLI tests
+        run: node --test test/diagrams.test.ts
+
+      - name: Render all catalog diagrams & verify XML with xmllint
+        run: |
+          node src/cli.ts render-all --out /tmp/vapor-diagrams-out
+          if command -v xmllint >/dev/null 2>&1; then
+            for f in /tmp/vapor-diagrams-out/*.svg; do
+              xmllint --noout "$f"
+            done
+          fi

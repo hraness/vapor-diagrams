@@ -1,0 +1,59 @@
+{
+  "name": "vapor-diagrams",
+  "version": "0.1.0",
+  "description": "Zero-dependency Swiss-grid SVG architecture diagram engine and CLI for the Vapor ecosystem.",
+  "license": "MIT",
+  "type": "module",
+  "homepage": "https://vapor.town",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hraness/vapor-diagrams.git"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "bin": {
+    "vapor-diagrams": "./src/cli.ts"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./tokens": {
+      "types": "./src/tokens.ts",
+      "import": "./src/tokens.ts",
+      "default": "./src/tokens.ts"
+    },
+    "./icons": {
+      "types": "./src/icons.ts",
+      "import": "./src/icons.ts",
+      "default": "./src/icons.ts"
+    },
+    "./catalog": {
+      "types": "./src/catalog.ts",
+      "import": "./src/catalog.ts",
+      "default": "./src/catalog.ts"
+    }
+  },
+  "files": [
+    "src",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/diagrams.test.ts",
+    "list": "node src/cli.ts list",
+    "render-all": "node src/cli.ts render-all --out docs"
+  },
+  "keywords": [
+    "svg",
+    "diagrams",
+    "architecture",
+    "swiss-grid",
+    "vapor",
+    "zero-dependency",
+    "typescript"
+  ]
+}
