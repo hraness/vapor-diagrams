@@ -5,15 +5,28 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
+
+      - name: Typecheck (strict TypeScript)
+        run: npx --yes -p typescript@5.9.3 -p @types/node@24.10.1 tsc --noEmit
 
       - name: Run unit, fuzz, XML & CLI tests
         run: node --test test/diagrams.test.ts
@@ -26,3 +39,6 @@ jobs:
               xmllint --noout "$f"
             done
           fi
+
+      - name: Enforce render performance & SVG size budgets
+        run: node scripts/check-budgets.mjs

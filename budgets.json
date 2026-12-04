@@ -1,0 +1,18 @@
+{
+  "description": "Code-enforced render latency & SVG size budgets for hraness/vapor-diagrams.",
+  "ratchetHeadroomRatio": 0.2,
+  "budgets": {
+    "render_all_ms": {
+      "max": 25,
+      "unit": "ms",
+      "goal": 5,
+      "note": "Wall-clock time to render all catalog diagrams (dark + light)."
+    },
+    "max_svg_kb": {
+      "max": 25,
+      "unit": "kB",
+      "goal": 15,
+      "note": "Largest single rendered SVG file in the catalog."
+    }
+  }
+}
