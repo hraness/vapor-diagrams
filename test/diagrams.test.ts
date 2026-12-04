@@ -208,10 +208,10 @@ describe("Canonical catalog diagrams", () => {
   const themes: readonly VaporThemeName[] = ["dark", "light"];
   const modes: readonly IconMode[] = ["vector", "nerd-font"];
 
-  it("includes all 4 canonical Vapor ecosystem specs", () => {
+  it("includes all 5 canonical Vapor ecosystem specs", () => {
     assert.deepEqual(
       [...CATALOG_IDS].sort(),
-      ["claude-reset", "vapor", "vapor-browser", "vaportown-auth"],
+      ["claude-reset", "vapor", "vapor-browser", "vapor-mac", "vaportown-auth"],
     );
   });
 

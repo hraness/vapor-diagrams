@@ -42,6 +42,7 @@ export {
   DIAGRAM_CATALOG,
   VAPOR_BROWSER_DIAGRAM_SPEC,
   VAPOR_DIAGRAM_SPEC,
+  VAPOR_MAC_DIAGRAM_SPEC,
   VAPORTOWN_AUTH_DIAGRAM_SPEC,
 } from "./catalog.ts";
 export type { CatalogDiagramId } from "./catalog.ts";
