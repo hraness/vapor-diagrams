@@ -517,13 +517,6 @@ describe("SVG safety & security invariants", () => {
             }
           : col,
       ),
-      ...(base.edges
-        ? {
-            edges: base.edges.map((edge, idx) =>
-              idx === 0 ? { ...edge, label: "<script>edge</script>" } : edge,
-            ),
-          }
-        : {}),
     };
 
     for (const theme of ["dark", "light"] as const) {

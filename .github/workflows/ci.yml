@@ -26,7 +26,10 @@ jobs:
           node-version: "24"
 
       - name: Typecheck (strict TypeScript)
-        run: npx --yes -p typescript@5.9.3 -p @types/node@24.10.1 tsc --noEmit
+        run: |
+          npm install --no-save --no-audit --no-fund --ignore-scripts typescript@5.9.3 @types/node@24.10.1
+          ./node_modules/.bin/tsc --noEmit
+          rm -rf node_modules
 
       - name: Run unit, fuzz, XML & CLI tests
         run: node --test test/diagrams.test.ts
