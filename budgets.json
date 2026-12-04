@@ -3,16 +3,16 @@
   "ratchetHeadroomRatio": 0.2,
   "budgets": {
     "render_all_ms": {
-      "max": 25,
+      "max": 8,
       "unit": "ms",
-      "goal": 5,
-      "note": "Wall-clock time to render all catalog diagrams (dark + light)."
+      "goal": 2,
+      "note": "Wall-clock time to render all catalog diagrams (dark + light; ratcheted 25 -> 8 ms; measured ~0.64 ms)."
     },
     "max_svg_kb": {
-      "max": 25,
+      "max": 16,
       "unit": "kB",
-      "goal": 15,
-      "note": "Largest single rendered SVG file in the catalog."
+      "goal": 12,
+      "note": "Largest single rendered SVG file in the catalog (ratcheted 25 -> 16 kB; measured 13.15 kB)."
     }
   }
 }

@@ -485,3 +485,62 @@ describe("CLI smoke tests", () => {
     }
   });
 });
+
+describe("SVG safety & security invariants", () => {
+  it("escapes hostile XML/XSS payloads and never emits script or event-handler markup", () => {
+    const base = DIAGRAM_CATALOG["vapor"];
+    const hostileSpec = {
+      ...base,
+      id: 'xss"<script>alert(1)</script>',
+      eyebrow: 'XSS <script>alert("pwn")</script> & "quotes"',
+      headerBadge: "UNTRUSTED < > & ' \"",
+      ariaLabel: "javascript:alert(1) <img src=x onerror=alert(1)>",
+      columns: base.columns.map((col, idx) =>
+        idx === 0
+          ? {
+              ...col,
+              cards: col.cards.map((card, cIdx) =>
+                cIdx === 0
+                  ? {
+                      ...card,
+                      eyebrow: "<svg onload=alert(1)>",
+                      title: "Node <script>1</script>",
+                      subtitle: "sub & 'quote'",
+                      subcards: card.subcards?.map((sc, sIdx) =>
+                        sIdx === 0
+                          ? { ...sc, lines: ["detail <iframe src=javascript:alert(1)>"] }
+                          : sc,
+                      ),
+                    }
+                  : card,
+              ),
+            }
+          : col,
+      ),
+      ...(base.edges
+        ? {
+            edges: base.edges.map((edge, idx) =>
+              idx === 0 ? { ...edge, label: "<script>edge</script>" } : edge,
+            ),
+          }
+        : {}),
+    };
+
+    for (const theme of ["dark", "light"] as const) {
+      for (const iconMode of ["vector", "nerd-font"] as const) {
+        const svg = renderDiagram(hostileSpec, { theme, iconMode });
+        assertWellFormedSvg(svg, `hostile/${theme}/${iconMode}`);
+        assert.ok(!/<script\b/i.test(svg), "raw <script> tag must never appear in rendered SVG");
+        assert.ok(!/<iframe\b/i.test(svg), "raw <iframe> tag must never appear in rendered SVG");
+        const tagsOnly = [...svg.matchAll(/<[a-zA-Z][^>]*>/g)].map((m) =>
+          m[0].replace(/"[^"]*"/g, '""'),
+        );
+        assert.ok(
+          tagsOnly.every((tag) => !/\bon[a-z]+\s*=/i.test(tag)),
+          "inline event handler attribute must never appear on any SVG tag",
+        );
+        assert.ok(svg.includes("&lt;script&gt;"), "angle brackets in text must be XML-escaped");
+      }
+    }
+  });
+});
