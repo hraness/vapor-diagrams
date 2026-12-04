@@ -57,6 +57,7 @@ const inlineSvg = renderDiagram(DIAGRAM_CATALOG.vapor, {
 | --- | --- |
 | `vapor` | Vapor multi-account pool engine (`Terminal/Rex` → `vapord` → `Pooled Accounts` & `Lifecycle Plugins`) |
 | `vapor-browser` | `vapor-browser` native `WKWebView` MCP daemon (stdio & Streamable HTTP → `WKWebsiteDataStore` profiles) |
+| `vapor-mac` | `Vapor.app` native macOS menu bar client (`VaporMacCore`, Sparkle 2, `UNUserNotificationCenter` → `vapord` LaunchAgent & `.command` login handoff) |
 | `claude-reset` | `vapor-plugin-claude-reset` 3-step `ResetClaim.tla`-verified reset claim flow |
 | `vaportown-auth` | `vapor.town` WebAuthn / Magic Link auth & TLA+ / Lean 4 / PBT / DST verification layers |
 

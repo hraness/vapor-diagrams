@@ -619,9 +619,175 @@ export const VAPORTOWN_AUTH_DIAGRAM_SPEC: DiagramSpec = {
   },
 };
 
+export const VAPOR_MAC_DIAGRAM_SPEC: DiagramSpec = {
+  id: "vapor-mac",
+  eyebrow: "VAPOR-MAC ARCHITECTURE  ·  vapor.town",
+  headerBadge: "NATIVE MACOS MENU BAR",
+  ariaLabel:
+    "vapor-mac architecture showing Vapor.app macOS menu bar client connecting over WebSocket and HTTP to vapord LaunchAgent, with Terminal .command login handoff and Vapor ecosystem plugins",
+  width: 980,
+  height: 455,
+  columns: [
+    {
+      id: "col-app",
+      flex: 1.14,
+      cards: [
+        {
+          id: "vapor-app",
+          eyebrow: "01 · MENU BAR APP",
+          title: "Vapor.app",
+          subtitle: "NSStatusItem + NSPopover · SwiftUI",
+          icon: "layers",
+          accent: true,
+          subcards: [
+            {
+              tone: "accent",
+              icon: "layers",
+              badge: "CORE",
+              title: "VaporMacCore",
+              lines: [
+                "SwiftUI popover & live state",
+                "Status bar headroom & alerts",
+              ],
+            },
+            {
+              tone: "ok",
+              icon: "rocket",
+              badge: "SPARKLE 2",
+              title: "Auto-Updates",
+              lines: [
+                "Signed EdDSA appcast checks",
+                "Background in-place upgrades",
+              ],
+            },
+            {
+              tone: "warn",
+              icon: "zap",
+              badge: "NOTIFY",
+              title: "Native Alerts",
+              lines: [
+                "UNUserNotificationCenter",
+                "Quota cap, reset & auth alerts",
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "col-daemon",
+      flex: 0.98,
+      cards: [
+        {
+          id: "vapord",
+          eyebrow: "02 · LOCAL DAEMON",
+          title: "vapord",
+          subtitle: "127.0.0.1:7845 · LaunchAgent",
+          icon: "server",
+          subcards: [
+            {
+              tone: "accent",
+              icon: "zap",
+              badge: "LIVE",
+              title: "WS /v1/events",
+              lines: [
+                "Live pool & quota stream",
+                "Pushes state diffs to app",
+              ],
+            },
+            {
+              tone: "ok",
+              icon: "code",
+              badge: "HTTP",
+              title: "Control & Probe API",
+              lines: [
+                "/v1/probe & /v1/accounts/*",
+                "Account CRUD, lease & status",
+              ],
+            },
+            {
+              tone: "warn",
+              icon: "shield",
+              badge: "LAUNCHD",
+              title: "town.vapor.vapord",
+              lines: [
+                "KeepAlive macOS LaunchAgent",
+                "Loopback-only pool engine",
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "col-ecosystem",
+      flex: 1.12,
+      cards: [
+        {
+          id: "login-handoff",
+          eyebrow: "03 · AUTH HANDOFF",
+          title: "Terminal .command",
+          subtitle: "Isolated CLI login handoff",
+          icon: "terminal",
+          rows: [
+            { icon: "key", tone: "ok", label: "CLAUDE_CONFIG_DIR", meta: "Claude" },
+            { icon: "key", tone: "ok", label: "CODEX_HOME", meta: "Codex" },
+          ],
+        },
+        {
+          id: "ecosystem",
+          eyebrow: "04 · ECOSYSTEM",
+          title: "Vapor Plugins",
+          subtitle: "Shared macOS WebKit tooling",
+          icon: "extensions",
+          rows: [
+            { icon: "sync", tone: "accent", label: "vapor-plugin-claude-reset", meta: "reset" },
+            { icon: "globe", tone: "ok", label: "vapor-browser", meta: "WKWebView" },
+          ],
+        },
+      ],
+    },
+  ],
+  arrows: [
+    {
+      from: "vapor-app",
+      to: "vapord",
+      label: "WS /v1/events",
+      sublabel: "HTTP /v1/*",
+      tone: "accent",
+      bidirectional: true,
+    },
+    {
+      from: "vapord",
+      to: "login-handoff",
+      label: "auth",
+      sublabel: ".command",
+      tone: "ok",
+    },
+    {
+      from: "vapord",
+      to: "ecosystem",
+      label: "hooks",
+      sublabel: "JSON I/O",
+      tone: "warn",
+      bidirectional: true,
+    },
+  ],
+  footer: {
+    eyebrow: "MACOS INTEGRATION",
+    items: [
+      { icon: "lock", tone: "ok", label: "127.0.0.1:7845", detail: "Loopback-only daemon API" },
+      { icon: "terminal", tone: "accent", label: "Isolated Login", detail: ".command env handoff" },
+      { icon: "rocket", tone: "warn", label: "Sparkle 2", detail: "Signed native app updates" },
+      { icon: "verified", tone: "ok", label: "vapor.town", detail: "Open macOS ecosystem" },
+    ],
+  },
+};
+
 export const DIAGRAM_CATALOG = {
   vapor: VAPOR_DIAGRAM_SPEC,
   "vapor-browser": VAPOR_BROWSER_DIAGRAM_SPEC,
+  "vapor-mac": VAPOR_MAC_DIAGRAM_SPEC,
   "claude-reset": CLAUDE_RESET_DIAGRAM_SPEC,
   "vaportown-auth": VAPORTOWN_AUTH_DIAGRAM_SPEC,
 } as const satisfies Record<string, DiagramSpec>;
