@@ -234,7 +234,7 @@ describe("Canonical catalog diagrams", () => {
           assert.ok(svg1.includes("OpenMono Nerd"), "OpenMono Nerd font missing");
           assert.ok(svg1.includes(escapeXml(VAPOR_FONT_FAMILY)), "Full font stack missing");
           assert.ok(svg1.includes(tokens.canvas), "canvas token missing");
-          assert.ok(svg1.includes(tokens.grid), "grid token missing");
+          assert.ok(!svg1.includes("<pattern"), "background grid chartjunk should be omitted");
           assert.ok(svg1.includes(tokens.card), "card token missing");
           assert.ok(svg1.includes(tokens.border), "border token missing");
           assert.ok(svg1.includes(tokens.accent), "accent token missing");
