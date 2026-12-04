@@ -3,20 +3,38 @@
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://vapor.town/brand/vapor-mark-dark.svg" />
       <source media="(prefers-color-scheme: light)" srcset="https://vapor.town/brand/vapor-mark-light.svg" />
-      <img alt="Vapor" src="https://vapor.town/brand/vapor-mark-dark.svg" width="64" height="64" />
+      <img alt="Vapor" src="https://vapor.town/brand/vapor-mark-dark.svg" width="80" height="80" />
     </picture>
   </a>
 </p>
 
 <h1 align="center">vapor-diagrams</h1>
 
-Zero-runtime-dependency TypeScript/ESM Swiss-grid SVG architecture diagram engine and CLI for the [Vapor](https://vapor.town) ecosystem.
+<p align="center">
+  Zero-dependency inline SVG diagram engine and CLI for the Vapor suite.
+  <br />
+  Deterministic light and dark architecture diagrams built on <code>OpenMono Nerd</code> metrics.
+  <br />
+  <a href="#about">About</a>
+  ·
+  <a href="#cli-usage">CLI</a>
+  ·
+  <a href="#library-usage">Library</a>
+  ·
+  <a href="#built-in-catalog">Catalog</a>
+  ·
+  <a href="https://vapor.town">vapor.town</a>
+</p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/vapor-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="./docs/vapor-light.svg" />
   <img alt="Vapor architecture diagram" src="./docs/vapor-dark.svg" width="100%" />
 </picture>
+
+## About
+
+`vapor-diagrams` is a zero-runtime-dependency TypeScript/ESM SVG diagram engine and CLI used across [vapor.town](https://vapor.town) and every Vapor GitHub README. Identical inputs always produce byte-identical, strictly XML-escaped SVGs—with dual-mode icons (`nerd-font` for inline web pages, `vector` for standalone GitHub READMEs).
 
 ## Highlights
 
