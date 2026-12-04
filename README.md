@@ -1,4 +1,14 @@
-# vapor-diagrams
+<p align="center">
+  <a href="https://vapor.town">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://vapor.town/brand/vapor-mark-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="https://vapor.town/brand/vapor-mark-light.svg" />
+      <img alt="Vapor" src="https://vapor.town/brand/vapor-mark-dark.svg" width="64" height="64" />
+    </picture>
+  </a>
+</p>
+
+<h1 align="center">vapor-diagrams</h1>
 
 Zero-runtime-dependency TypeScript/ESM Swiss-grid SVG architecture diagram engine and CLI for the [Vapor](https://vapor.town) ecosystem.
 
