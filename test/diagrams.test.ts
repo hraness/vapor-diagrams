@@ -13,6 +13,7 @@ import {
   VAPOR_FONT_FAMILY,
   VAPOR_ICONS,
   VAPOR_THEMES,
+  clippedLabels,
   escapeXml,
   renderDiagram,
   renderIcon,
@@ -535,5 +536,27 @@ describe("SVG safety & security invariants", () => {
         assert.ok(svg.includes("&lt;script&gt;"), "angle brackets in text must be XML-escaped");
       }
     }
+  });
+});
+
+describe("built-in diagrams fit their labels", () => {
+  for (const id of CATALOG_IDS) {
+    it(`${id} shows every label in full`, () => {
+      for (const iconMode of ["vector", "nerd-font"] as const) {
+        assert.deepEqual(clippedLabels(DIAGRAM_CATALOG[id], { iconMode }), []);
+      }
+    });
+  }
+
+  it("reports a label that is too long for its card", () => {
+    const base = DIAGRAM_CATALOG.vapor;
+    const title = "A title far too long to fit inside one narrow card";
+    const [first, ...rest] = base.columns;
+    const [card, ...cards] = first!.cards;
+    const spec = { ...base, columns: [{ ...first!, cards: [{ ...card!, title }, ...cards] }, ...rest] };
+    const found = clippedLabels(spec);
+    assert.equal(found.length, 1);
+    assert.equal(found[0]!.text, title);
+    assert.ok(found[0]!.maxChars < found[0]!.text.length);
   });
 });

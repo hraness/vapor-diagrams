@@ -34,7 +34,7 @@ export type {
   RenderDiagramOptions,
 } from "./types.ts";
 
-export { escapeXml, renderDiagram } from "./render.ts";
+export { clippedLabels, escapeXml, renderDiagram } from "./render.ts";
 
 export {
   CATALOG_IDS,

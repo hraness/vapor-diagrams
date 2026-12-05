@@ -72,11 +72,15 @@ function estimateTextWidth(text: string, fontSize: number): number {
   return text.length * fontSize * 0.61;
 }
 
+/** Labels cut short during the render in progress; null when nobody is collecting. */
+let clipped: { text: string; maxChars: number }[] | null = null;
+
 function fitText(text: string, maxWidthPx: number, fontSize: number): string {
   if (maxWidthPx <= 12) return "";
   const charW = fontSize * 0.61;
   const maxChars = Math.max(1, Math.floor(maxWidthPx / charW));
   if (text.length <= maxChars) return text;
+  clipped?.push({ text, maxChars });
   if (maxChars <= 2) return text.slice(0, maxChars);
   return `${text.slice(0, maxChars - 1)}…`;
 }
@@ -550,6 +554,21 @@ function renderFooter(
 /**
  * Renders a declarative `DiagramSpec` to a deterministic, standalone SVG string.
  */
+/** The labels a diagram is too narrow to show in full, each with the length that would fit. */
+export function clippedLabels(
+  spec: DiagramSpec,
+  options: RenderDiagramOptions = {},
+): { text: string; maxChars: number }[] {
+  const found: { text: string; maxChars: number }[] = [];
+  clipped = found;
+  try {
+    renderDiagram(spec, options);
+  } finally {
+    clipped = null;
+  }
+  return found;
+}
+
 export function renderDiagram(
   spec: DiagramSpec,
   options: RenderDiagramOptions = {},

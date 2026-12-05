@@ -11,9 +11,9 @@
 <h1 align="center">vapor-diagrams</h1>
 
 <p align="center">
-  Zero-dependency inline SVG diagram engine and CLI for the Vapor suite.
+  Draws the architecture diagrams in the <a href="https://github.com/hraness/vapor">Vapor</a> READMEs and on vapor.town.
   <br />
-  Deterministic light and dark architecture diagrams built on <code>OpenMono Nerd</code> metrics.
+  A small TypeScript library and CLI: a JSON spec in, matching light and dark SVGs out, no dependencies.
   <br />
   <a href="#about">About</a>
   ·
@@ -34,14 +34,13 @@
 
 ## About
 
-`vapor-diagrams` is a zero-runtime-dependency TypeScript/ESM SVG diagram engine and CLI used across [vapor.town](https://vapor.town) and every Vapor GitHub README. Identical inputs always produce byte-identical, strictly XML-escaped SVGs—with dual-mode icons (`nerd-font` for inline web pages, `vector` for standalone GitHub READMEs).
+Vapor is a menu bar app and CLI for sending tasks to coding agents and using several AI subscriptions. Its repos each carry an architecture diagram, and the site draws the same ones inline. This repo is the one place those diagrams are defined, so they stay consistent.
 
-## Highlights
-
-- **Zero external runtime dependencies** — runs identically in browsers, Cloudflare Workers, Vite/React SSR, and Node 24+.
-- **Exact [vapor.town](https://vapor.town) design system** — built-in `dark` and `light` themes with `'OpenMono Nerd'` monospace typography and Swiss-grid layout.
-- **Dual-mode icon system** — 21 canonical icons with both exact verified `OpenMono Nerd` v1.001 Unicode codepoints (`iconMode: "nerd-font"` for inline web usage) and crisp 16×16 stroke-based inline SVG paths (`iconMode: "vector"` for standalone GitHub README `<img src="...svg">` with zero tofu boxes).
-- **Deterministic & strictly XML-escaped** — identical inputs always produce byte-identical, well-formed SVG output.
+- **No runtime dependencies.** Runs the same in a browser, a Cloudflare Worker, server rendering and Node 24+.
+- **Same input, same bytes.** Output is deterministic and XML-escaped, so a diagram can be checked in and diffed.
+- **Two icon modes.** `vector` draws 16×16 paths for standalone files such as a README. `nerd-font` uses `OpenMono Nerd` glyphs for pages that load the font.
+- **Light and dark** themes that match vapor.town.
+- **Labels must fit.** `clippedLabels(spec)` lists any text a diagram is too narrow to show in full, and the tests fail if a built-in diagram clips one.
 
 ## CLI Usage
 
@@ -81,13 +80,13 @@ const inlineSvg = renderDiagram(DIAGRAM_CATALOG.vapor, {
 
 ## Built-in Catalog
 
-| ID | Description |
+| ID | Shows |
 | --- | --- |
-| `vapor` | Vapor subscription & task router (`Terminal / Rex / Vapor.app` → `vapord` → `Pooled Accounts` & `Lifecycle Plugins`) |
-| `vapor-browser` | `vapor-browser` native `WKWebView` MCP daemon (stdio & Streamable HTTP → `WKWebsiteDataStore` profiles) |
-| `vapor-mac` | `Vapor.app` v0.2 (`⌘⇧V` Quick Dispatch, live Tasks/Pool, Sparkle 2 → `vapord` Router + Account Pool → `Rex Session / Tab / Pane` & standalone terminal path) |
-| `claude-reset` | `vapor-plugin-claude-reset` 3-step `ResetClaim.tla`-verified reset claim flow |
-| `vaportown-auth` | `vapor.town` WebAuthn / Magic Link auth & TLA+ / Lean 4 / PBT / DST verification layers |
+| `vapor` | [Vapor](https://github.com/hraness/vapor): a terminal or the menu bar, the local service that chooses accounts, your signed-in accounts, and plugins |
+| `vapor-mac` | [Vapor for Mac](https://github.com/hraness/vapor-mac): the menu bar app, the local service, and the Rex panes or terminals where agents run |
+| `vapor-browser` | [Vapor Browser](https://github.com/hraness/vapor-browser): agents on one side, separate browser profiles on the other |
+| `claude-reset` | The [Claude reset helper](https://github.com/hraness/vapor-plugin-claude-reset): the three steps of a claim |
+| `vaportown-auth` | [vapor.town](https://vapor.town) sign-in and how it is checked |
 
 ## Development
 
