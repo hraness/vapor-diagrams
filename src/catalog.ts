@@ -20,28 +20,28 @@ export const VAPOR_DIAGRAM_SPEC: DiagramSpec = {
         {
           id: "pty-client",
           eyebrow: "01 · ENTRYPOINTS",
-          title: "Terminal / Rex / Vapor.app",
-          subtitle: "Standalone CLI or ⌘⇧V dispatch",
+          title: "Terminal · menu bar",
+          subtitle: "vapor claude, or ⌘⇧V dispatch",
           icon: "terminal",
           subcards: [
             {
               tone: "accent",
               icon: "zap",
               badge: "PTY",
-              title: "Zero-Flicker Handover",
+              title: "Same-Pane Handover",
               lines: [
-                "Wraps claude, codex & agy PTY",
-                "Standalone or Rex session/pane",
+                "Wraps claude, codex and agy",
+                "Any terminal, or a Rex pane",
               ],
             },
             {
               tone: "ok",
               icon: "sync",
               badge: "AUTO",
-              title: "Limit Intercept & Status",
+              title: "Limits and Status",
               lines: [
-                "Rotates lease on 5h / 7d cap",
-                "Emits OSC 7501 live task state",
+                "Switches at a 5h / 7d limit",
+                "Reports task state live",
               ],
             },
           ],
@@ -64,7 +64,7 @@ export const VAPOR_DIAGRAM_SPEC: DiagramSpec = {
               tone: "accent",
               icon: "layers",
               badge: "ROUTER",
-              title: "Ranked Lease & Task Router",
+              title: "Account & Task Router",
               lines: [
                 "Scores headroom, tier & reset ETA",
                 "Routes tasks to Rex or local PTY",
@@ -84,9 +84,9 @@ export const VAPOR_DIAGRAM_SPEC: DiagramSpec = {
               tone: "warn",
               icon: "code",
               badge: "EVENTS",
-              title: "WS /v1/events & Control API",
+              title: "Events & Control API",
               lines: [
-                "Live pool & task diffs to Vapor.app",
+                "Live updates to the menu bar app",
                 "Exclusive fenced account leases",
               ],
             },
@@ -107,7 +107,7 @@ export const VAPOR_DIAGRAM_SPEC: DiagramSpec = {
           rows: [
             { icon: "verified", tone: "ok", label: "Claude Pro / Max", meta: "isolated dir" },
             { icon: "verified", tone: "ok", label: "Codex / ChatGPT", meta: "OAuth + RPC" },
-            { icon: "verified", tone: "ok", label: "Antigravity (agy)", meta: "local profile" },
+            { icon: "verified", tone: "ok", label: "Antigravity", meta: "local profile" },
           ],
         },
         {
@@ -117,7 +117,7 @@ export const VAPOR_DIAGRAM_SPEC: DiagramSpec = {
           subtitle: "JSON stdin/stdout hook binaries",
           icon: "extensions",
           rows: [
-            { icon: "sync", tone: "accent", label: "vapor-plugin-claude-reset", meta: "WKWebView" },
+            { icon: "sync", tone: "accent", label: "Claude reset", meta: "WKWebView" },
             { icon: "graph", tone: "warn", label: "tokscale", meta: "cost telemetry" },
             { icon: "globe", tone: "ok", label: "vapor-browser", meta: "WKWebView MCP" },
           ],
@@ -177,7 +177,7 @@ export const VAPOR_BROWSER_DIAGRAM_SPEC: DiagramSpec = {
           id: "coding-agents",
           eyebrow: "01 · ANY CODING AGENT",
           title: "MCP Clients",
-          subtitle: "Claude Code, Codex, Antigravity, OpenCode",
+          subtitle: "Claude Code, Codex, Antigravity",
           icon: "terminal",
           subcards: [
             {
@@ -194,10 +194,10 @@ export const VAPOR_BROWSER_DIAGRAM_SPEC: DiagramSpec = {
               tone: "accent",
               icon: "globe",
               badge: "REMOTE",
-              title: "Streamable HTTP POST /mcp",
+              title: "HTTP POST /mcp",
               lines: [
                 "Mac, Linux devbox or cloud VM",
-                "Tunneled via rex forward / Tailscale",
+                "Over an SSH tunnel or Tailscale",
               ],
             },
           ],
@@ -258,7 +258,7 @@ export const VAPOR_BROWSER_DIAGRAM_SPEC: DiagramSpec = {
           id: "wk-stores",
           eyebrow: "03 · ISOLATED STORES",
           title: "WKWebsiteDataStore",
-          subtitle: "Per-profile cookies & IndexedDB",
+          subtitle: "Own cookies and IndexedDB",
           icon: "lock",
           subcards: [
             {
@@ -268,16 +268,16 @@ export const VAPOR_BROWSER_DIAGRAM_SPEC: DiagramSpec = {
               title: "default / work",
               lines: [
                 "Persistent macOS WebKit jar",
-                "Zero cross-profile cookie leak",
+                "Profiles share no cookies",
               ],
             },
             {
               tone: "warn",
               icon: "beaker",
               badge: "UUIDv5",
-              title: "staging / personal",
+              title: "staging",
               lines: [
-                "Separate localStorage & cache",
+                "Own localStorage and cache",
               ],
             },
             {
@@ -286,7 +286,7 @@ export const VAPOR_BROWSER_DIAGRAM_SPEC: DiagramSpec = {
               badge: "POOL",
               title: "claude:<id>",
               lines: [
-                "Dedicated Vapor account session",
+                "Vapor account session",
               ],
             },
           ],
@@ -315,7 +315,7 @@ export const VAPOR_BROWSER_DIAGRAM_SPEC: DiagramSpec = {
   footer: {
     eyebrow: "NATIVE WEBVIEW ADVANTAGES",
     items: [
-      { icon: "cpu", tone: "ok", label: "No Chrome CDP", detail: "Zero personal profile risk" },
+      { icon: "cpu", tone: "ok", label: "No Chrome CDP", detail: "Your own Chrome is never touched" },
       { icon: "lock", tone: "accent", label: "UUIDv5 Stores", detail: "Strict cookie isolation" },
       { icon: "globe", tone: "warn", label: "Remote Ready", detail: "rex forward & Tailscale" },
       { icon: "eye", tone: "ok", label: "@eN Refs", detail: "Low-token DOM snapshots" },
@@ -340,7 +340,7 @@ export const CLAUDE_RESET_DIAGRAM_SPEC: DiagramSpec = {
           id: "step-detect",
           eyebrow: "STEP 1 · TRIGGER",
           title: "vapord Cap Detector",
-          subtitle: "Weekly limit >= 98% & > 24h left",
+          subtitle: "Weekly ≥ 98% and > 24h left",
           icon: "graph",
           subcards: [
             {
@@ -349,7 +349,7 @@ export const CLAUDE_RESET_DIAGRAM_SPEC: DiagramSpec = {
               badge: "GUARD",
               title: "Eligibility Gate",
               lines: [
-                "Weekly usage >= 98% threshold",
+                "Weekly usage at 98% or more",
                 "Remaining window > 24 hours",
               ],
             },
@@ -421,7 +421,7 @@ export const CLAUDE_RESET_DIAGRAM_SPEC: DiagramSpec = {
           id: "step-reprobe",
           eyebrow: "STEP 3 · CONFIRMATION",
           title: "Re-Probe -> Ready",
-          subtitle: "Closed-loop quota verification",
+          subtitle: "Checks the usage afterwards",
           icon: "check",
           subcards: [
             {
@@ -438,10 +438,10 @@ export const CLAUDE_RESET_DIAGRAM_SPEC: DiagramSpec = {
               tone: "ok",
               icon: "terminal",
               badge: "READY",
-              title: "Native Usage Re-Probe",
+              title: "Usage Re-Check",
               lines: [
                 "vapord runs claude -p /usage",
-                "Promotes account back to Ready",
+                "Marks the account Ready",
               ],
             },
           ],
@@ -502,8 +502,8 @@ export const VAPORTOWN_AUTH_DIAGRAM_SPEC: DiagramSpec = {
               badge: "FIDO2",
               title: "Passkey (WebAuthn)",
               lines: [
-                "Hardware-backed challenge sign",
-                "Origin & RP ID strictly bound",
+                "Hardware-signed challenge",
+                "Bound to origin and RP ID",
               ],
             },
             {
@@ -512,8 +512,8 @@ export const VAPORTOWN_AUTH_DIAGRAM_SPEC: DiagramSpec = {
               badge: "OTP",
               title: "Magic Link",
               lines: [
-                "Single-use SHA-256 token hash",
-                "Short TTL + IP/UA audit trail",
+                "Single-use hashed token",
+                "Short TTL, IP/UA audit log",
               ],
             },
           ],
@@ -536,7 +536,7 @@ export const VAPORTOWN_AUTH_DIAGRAM_SPEC: DiagramSpec = {
               tone: "accent",
               icon: "shield",
               badge: "PURE",
-              title: "packages/domain State Machine",
+              title: "Domain state machine",
               lines: [
                 "Zero I/O pure transition functions",
                 "Deterministic token & session rules",
@@ -567,7 +567,7 @@ export const VAPORTOWN_AUTH_DIAGRAM_SPEC: DiagramSpec = {
           subtitle: "SQLite edge ledger",
           icon: "server",
           rows: [
-            { icon: "key", tone: "ok", label: "passkey_credentials", meta: "sign_count" },
+            { icon: "key", tone: "ok", label: "passkeys", meta: "sign_count" },
             { icon: "lock", tone: "accent", label: "auth_tokens", meta: "hash + used_at" },
             { icon: "verified", tone: "ok", label: "sessions", meta: "sliding TTL" },
           ],
@@ -576,7 +576,7 @@ export const VAPORTOWN_AUTH_DIAGRAM_SPEC: DiagramSpec = {
           id: "auth-email",
           eyebrow: "04 · DELIVERY",
           title: "Email Service",
-          subtitle: "Transactional magic link dispatch",
+          subtitle: "Sends the magic link email",
           icon: "rocket",
           rows: [
             { icon: "shield", tone: "warn", label: "DKIM / SPF signed", meta: "outbox" },
@@ -637,7 +637,7 @@ export const VAPOR_MAC_DIAGRAM_SPEC: DiagramSpec = {
           id: "vapor-app",
           eyebrow: "01 · MACOS MENU BAR",
           title: "Vapor.app",
-          subtitle: "⌘⇧V Quick Dispatch · Live Tasks & Pool",
+          subtitle: "⌘⇧V dispatch · tasks · accounts",
           icon: "layers",
           accent: true,
           subcards: [
@@ -683,16 +683,16 @@ export const VAPOR_MAC_DIAGRAM_SPEC: DiagramSpec = {
           id: "vapord",
           eyebrow: "02 · ROUTER & POOL",
           title: "vapord",
-          subtitle: "127.0.0.1:7845 · Deterministic Router",
+          subtitle: "127.0.0.1:7845 · local service",
           icon: "server",
           subcards: [
             {
               tone: "accent",
               icon: "cpu",
               badge: "ROUTER",
-              title: "Task & Workspace Router",
+              title: "Task Router",
               lines: [
-                "Matches repo -> Rex session/tab",
+                "Matches project to Rex window",
                 "Picks best ready pool account",
               ],
             },
@@ -703,7 +703,7 @@ export const VAPOR_MAC_DIAGRAM_SPEC: DiagramSpec = {
               title: "Account Pool & Probes",
               lines: [
                 "Claude, Codex & Antigravity",
-                "Live /usage & inline reset claims",
+                "Live usage and reset claims",
               ],
             },
             {
@@ -712,7 +712,7 @@ export const VAPOR_MAC_DIAGRAM_SPEC: DiagramSpec = {
               badge: "STREAM",
               title: "WS /v1/events + HTTP",
               lines: [
-                "Pushes live tasks & quota diffs",
+                "Pushes task and usage changes",
                 "LaunchAgent town.vapor.vapord",
               ],
             },
@@ -727,12 +727,12 @@ export const VAPOR_MAC_DIAGRAM_SPEC: DiagramSpec = {
         {
           id: "rex-workspace",
           eyebrow: "03 · PAIRED WORKSPACE",
-          title: "Rex Session / Tab / Pane",
-          subtitle: "Self-organizing multi-session workspace",
+          title: "Rex Window and Pane",
+          subtitle: "One pane per task, by project",
           icon: "terminal",
           rows: [
-            { icon: "terminal", tone: "accent", label: "vapor claude | codex", meta: "in-place PTY" },
-            { icon: "eye", tone: "ok", label: "OSC 7501 live status", meta: "1-click jump" },
+            { icon: "terminal", tone: "accent", label: "vapor claude", meta: "in-place PTY" },
+            { icon: "eye", tone: "ok", label: "Live task status", meta: "1-click jump" },
           ],
         },
         {
@@ -742,8 +742,8 @@ export const VAPOR_MAC_DIAGRAM_SPEC: DiagramSpec = {
           subtitle: "Use Vapor standalone without Rex",
           icon: "plug",
           rows: [
-            { icon: "key", tone: "ok", label: "Ghostty / iTerm / tmux", meta: "vapor run" },
-            { icon: "extensions", tone: "warn", label: "claude-reset & browser", meta: "JSON hooks" },
+            { icon: "key", tone: "ok", label: "Ghostty, iTerm, tmux", meta: "vapor run" },
+            { icon: "extensions", tone: "warn", label: "Resets and browser", meta: "JSON hooks" },
           ],
         },
       ],
