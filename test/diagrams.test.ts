@@ -549,11 +549,14 @@ describe("built-in diagrams fit their labels", () => {
   }
 
   it("reports a label that is too long for its card", () => {
-    const spec = structuredClone(DIAGRAM_CATALOG.vapor);
-    spec.columns[0]!.cards[0]!.title = "A title far too long to fit inside one narrow card";
+    const base = DIAGRAM_CATALOG.vapor;
+    const title = "A title far too long to fit inside one narrow card";
+    const [first, ...rest] = base.columns;
+    const [card, ...cards] = first!.cards;
+    const spec = { ...base, columns: [{ ...first!, cards: [{ ...card!, title }, ...cards] }, ...rest] };
     const found = clippedLabels(spec);
     assert.equal(found.length, 1);
-    assert.equal(found[0]!.text, spec.columns[0]!.cards[0]!.title);
+    assert.equal(found[0]!.text, title);
     assert.ok(found[0]!.maxChars < found[0]!.text.length);
   });
 });
